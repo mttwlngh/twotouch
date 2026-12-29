@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Touch Tabelle</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--g1:light-dark(#23813f,#0f4322);--g2:light-dark(#1f7639,#0d3b1e);--line:light-dark(#ffffff80,#ffffff40);--card:light-dark(#fff,#13211a);--ink:light-dark(#10251a,#eef6f0);--mute:light-dark(#53665a,#a3b5a9);--rule:light-dark(#dbe5de,#2b3d32);--y:#ffd60a;--win:light-dark(#e4a900,#ffd60a);--err:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(180deg,var(--g1) 0 110px,var(--g2) 110px 220px)}
+main{position:relative;max-width:1080px;margin:auto;padding:28px 16px 56px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+#pitch{position:absolute;inset:0;width:100%;height:560px;z-index:-1;fill:none;stroke:var(--line);stroke-width:4}
+h1,h2,th,.pkt,.score,button{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+h1{margin:0;color:#fff;font-size:clamp(40px,8vw,64px);line-height:1;font-weight:800}
+header p{margin:6px 0 0;color:#fff;font-size:18px}
+h2{margin:0 0 12px;font-size:26px;line-height:1.1;font-weight:700}
+section{background:var(--card);border-radius:14px;padding:20px;box-shadow:0 6px 0 #0003}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:17px;font-weight:600;color:var(--mute)}
+th,td{padding:14px 6px;text-align:center;border-bottom:1px solid var(--rule)}
+tr:last-child td{border:0}
+th:nth-child(2),td:nth-child(2){text-align:left}
+td{font-size:18px}td:nth-child(2){font-weight:600;font-size:21px}
+.first td{background:var(--y);color:#10251a;border:0}.first td:first-child{border-radius:10px 0 0 10px}.first td:last-child{border-radius:0 10px 10px 0}
+.pkt{font-size:32px;font-weight:800;line-height:1}
+.note{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.two{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+label{display:block;font-size:14px;color:var(--mute)}
+select,input{width:100%;height:46px;margin-top:4px;padding:0 10px;font:600 16px Barlow,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--rule);border-radius:9px}
+option{background:var(--card)}
+.step{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:6px;margin-top:8px}
+.step input{margin:0;height:60px;padding:0;text-align:center;font:800 38px "Barlow Condensed",sans-serif;appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+button{min-height:44px;padding:0 14px;font-size:18px;font-weight:700;color:var(--ink);background:transparent;border:2px solid var(--rule);border-radius:9px;cursor:pointer}
+.step button{padding:0;font-size:26px}
+#save{background:var(--y);border-color:var(--y);color:#10251a;font-size:22px;flex:1}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+.act{display:flex;gap:8px;margin-top:14px}
+.date{margin-top:14px}
+#msg{min-height:24px;margin:10px 0 0;font-size:15px}#msg.err{color:var(--err)}
+.duel{padding:12px 0;border-bottom:1px solid var(--rule)}.duel:last-child{border:0}
+.duel div:first-child{display:flex;justify-content:space-between;font-size:18px;font-weight:600}
+.bar{display:flex;gap:3px;height:12px;margin:8px 0 6px;border-radius:6px;overflow:hidden;background:var(--rule)}
+.bar i{background:var(--g1)}.bar i.b{background:var(--y)}
+.duel small{font-size:14px;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:110px minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+li:last-child{border:0}li time{font-size:14px;color:var(--mute)}
+li b{font-weight:500;font-size:18px}li b.w{font-weight:600}li .l{text-align:right}
+.score{font-size:28px;font-weight:800;line-height:1}
+li span:last-child{display:flex;gap:6px}li button{font-size:16px;padding:0 10px}
+[hidden]{display:none!important}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}section{padding:16px 12px}th,td{padding:12px 2px}th{font-size:15px}td{font-size:15px}td:nth-child(2){font-size:17px}.pkt{font-size:26px}
+li{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}li time{grid-column:1/-1;text-align:center}li span:last-child{grid-column:1/-1;justify-content:center}}
+</style></head><body>
+<main>
+<svg id="pitch" viewBox="0 0 1080 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-900 280H1980"/><circle cx="880" cy="280" r="190"/><circle cx="880" cy="280" r="6" fill="currentColor"/></svg>
+<header><h1>Two Touch Tabelle</h1><p id="sub">Matthieu, Moreno und Santiago</p></header>
+<section><table><thead><tr><th><abbr title="Platz">#</abbr></th><th>Spieler</th><th><abbr title="Spiele">Sp</abbr></th><th><abbr title="Siege">S</abbr></th><th><abbr title="Niederlagen">N</abbr></th><th>Tore</th><th>Pkt</th></tr></thead><tbody id="tab"></tbody></table>
+<p class="note">Wer zuerst 3 Tore hat, gewinnt und bekommt 3 Punkte. Bei gleichen Punkten steht vorne, wer seltener verloren hat.</p></section>
+<div class="two">
+<section><h2 id="ft">Ergebnis eintragen</h2><form id="form" novalidate>
+<div class="match">
+<div><label for="a">Spieler 1</label><select id="a"></select><div class="step"><button type="button" data-f="ga" data-s="-1" aria-label="Spieler 1 ein Tor weniger">−</button><input id="ga" type="number" min="0" max="3" value="0" inputmode="numeric" aria-label="Tore Spieler 1"><button type="button" data-f="ga" data-s="1" aria-label="Spieler 1 ein Tor mehr">+</button></div></div>
+<div><label for="b">Spieler 2</label><select id="b"></select><div class="step"><button type="button" data-f="gb" data-s="-1" aria-label="Spieler 2 ein Tor weniger">−</button><input id="gb" type="number" min="0" max="3" value="0" inputmode="numeric" aria-label="Tore Spieler 2"><button type="button" data-f="gb" data-s="1" aria-label="Spieler 2 ein Tor mehr">+</button></div></div>
+</div>
+<div class="date"><label for="day">Datum (leer = heute)</label><input id="day" type="date"></div>
+<div class="date"><label for="code">Code zum Eintragen</label><input id="code" type="password" autocomplete="off"></div>
+<div class="act"><button id="save" disabled>Speichern</button><button id="cancel" type="button" hidden>Abbrechen</button></div>
+<p id="msg" role="status">Lade Spiele …</p></form></section>
+<section><h2>Direkte Duelle</h2><div id="duels"></div></section>
+</div>
+<section><h2>Alle Spiele</h2><ul id="list"></ul><p class="note" id="empty">Noch keine Spiele eingetragen.</p><button id="undo" hidden>Löschen rückgängig machen</button></section>
+</main>
+<script>{
+const P=['Matthieu','Moreno','Santiago'],$=i=>document.getElementById(i);
+// Speicher: /api/games, alle 15 Sekunden neu geladen
+let last='',emit,lost;
+const api=async(method,body)=>{const h=method==='GET'?{}:{'content-type':'application/json','x-code':encodeURIComponent($('code').value)};
+ const res=await fetch('/api/games',{method,headers:h,body:body&&JSON.stringify(body)}),j=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error(j.error||'Der Server antwortet nicht.');return j};
+const load=async()=>{try{const g=await api('GET'),t=JSON.stringify(g);if(t!==last){last=t;emit(g)}}catch(e){lost(e)}};
+const send=async(m,b)=>{await api(m,b);try{localStorage.setItem('code',$('code').value)}catch{}await load()};
+const store={watch(f,e){emit=f;lost=e;load();setInterval(()=>document.hidden||load(),15000);document.addEventListener('visibilitychange',()=>document.hidden||load())},set:d=>send('PUT',d),del:id=>send('DELETE',{id})};
+try{$('code').value=localStorage.getItem('code')||''}catch{}
+let db=store,games=[],edit=null,gone=null,busy=false,loaded=false;
+$('a').innerHTML=$('b').innerHTML=P.map(p=>`<option>${p}</option>`).join('');$('b').value=P[1];
+const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+const today=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const goal=v=>Number.isInteger(v)&&v>=0&&v<100;
+// Nur gültige Spiele zählen, damit fremde Daten nie als Markup landen
+const clean=(id,d)=>d&&P.includes(d.a)&&P.includes(d.b)&&d.a!==d.b&&goal(d.ga)&&goal(d.gb)?{id,a:d.a,b:d.b,ga:d.ga,gb:d.gb,day:/^\d{4}-\d\d-\d\d$/.test(d.day)?d.day:'',at:Number(d.at)||0}:null;
+function standings(gs){
+ const t=P.map(n=>({n,sp:0,s:0,l:0,f:0,g:0}));
+ for(const m of gs)for(const [n,f,g] of [[m.a,m.ga,m.gb],[m.b,m.gb,m.ga]]){const r=t.find(x=>x.n===n);r.sp++;r.f+=f;r.g+=g;if(f>g)r.s++;if(f<g)r.l++}
+ for(const r of t)r.p=r.s*3;
+ const c=(x,y)=>y.p-x.p||x.l-y.l;
+ t.sort((x,y)=>c(x,y)||x.n.localeCompare(y.n));
+ t.forEach((r,i)=>r.k=i&&!c(t[i-1],r)?t[i-1].k:i+1);return t}
+function draw(){
+ $('tab').innerHTML=standings(games).map(r=>`<tr class="${games.length&&r.k===1?'first':''}"><td>${games.length?r.k:'–'}</td><td>${r.n}</td><td>${r.sp}</td><td>${r.s}</td><td>${r.l}</td><td>${r.f}:${r.g}</td><td class="pkt">${r.p}</td></tr>`).join('');
+ $('duels').innerHTML=[[0,1],[0,2],[1,2]].map(([i,j])=>{const x=P[i],y=P[j];let w=0,l=0,f=0,g=0;
+  for(const m of games){if(![m.a,m.b].includes(x)||![m.a,m.b].includes(y))continue;const p=m.a===x?m.ga:m.gb,q=m.a===x?m.gb:m.ga;f+=p;g+=q;if(p>q)w++;if(p<q)l++}
+  return `<div class="duel"><div><span>${x}</span><span>${y}</span></div><div class="bar"><i style="flex:${w}"></i><i class="b" style="flex:${l}"></i></div><small>${w+l?`Siege ${w}:${l}, Tore ${f}:${g}`:'Noch nicht gespielt'}</small></div>`}).join('');
+ $('list').innerHTML=games.map((m,i)=>`<li><time>${m.day?m.day.split('-').reverse().join('.'):'Ohne Datum'}</time><b class="l ${m.ga>m.gb?'w':''}">${m.a}</b><span class="score">${m.ga}:${m.gb}</span><b class="${m.gb>m.ga?'w':''}">${m.b}</b><span><button data-e="${i}">Ändern</button><button data-d="${i}">Löschen</button></span></li>`).join('');
+ $('empty').hidden=!loaded||games.length>0;
+ if(loaded)$('sub').textContent=games.length===1?'1 Spiel gespielt':`${games.length} Spiele gespielt`;
+}
+function mode(id){edit=id;$('ft').textContent=id?'Ergebnis ändern':'Ergebnis eintragen';$('cancel').hidden=!id}
+function reset(){mode(null);$('ga').value=$('gb').value=0;$('day').value=''}
+async function write(fn,ok){if(busy||!db)return false;busy=true;$('save').disabled=true;try{await fn();say(ok);return true}catch(e){say('Nicht gespeichert: '+(e instanceof TypeError?'Keine Verbindung.':e.message),1);return false}finally{busy=false;$('save').disabled=false}}
+document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const f=$(b.dataset.f);f.value=Math.min(3,Math.max(0,(parseInt(f.value)||0)+ +b.dataset.s))});
+for(const [x,y] of [['a','b'],['b','a']])$(x).onchange=()=>{if($(x).value===$(y).value)$(y).value=P.find(p=>p!==$(x).value)};
+$('form').onsubmit=async e=>{e.preventDefault();const a=$('a').value,b=$('b').value,ga=Number($('ga').value||NaN),gb=Number($('gb').value||NaN);
+ if(!goal(ga)||!goal(gb)||Math.max(ga,gb)!==3||ga===gb)return say('Ein Spiel geht bis 3: Der Sieger braucht genau 3 Tore, der andere 0 bis 2.',1);
+ const old=games.find(m=>m.id===edit),id=edit||'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const d={a,b,ga,gb,day:$('day').value||(edit?'':today()),at:old?old.at:Date.now()};
+ if(await write(()=>db.set({id,...d}),`Gespeichert: ${a} ${ga}:${gb} ${b}`))reset()};
+$('cancel').onclick=()=>{reset();say('')};
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.e){const m=games[b.dataset.e];mode(m.id);for(const k of['a','b','ga','gb','day'])$(k).value=m[k];say('');$('ft').scrollIntoView({block:'center'});$('ga').focus({preventScroll:true})}
+ else{const m=games[b.dataset.d];if(await write(()=>db.del(m.id),`Gelöscht: ${m.a} ${m.ga}:${m.gb} ${m.b}`)){gone=m;$('undo').hidden=false;if(edit===m.id)reset()}}};
+$('undo').onclick=async()=>{const {id,...d}=gone;if(await write(()=>db.set({id,...d}),'Spiel wiederhergestellt')){gone=null;$('undo').hidden=true}};
+draw();
+db.watch(g=>{const first=!loaded;loaded=true;
+ games=g.map(d=>clean(d.id,d)).filter(Boolean).sort((x,y)=>y.day.localeCompare(x.day)||y.at-x.at);draw();if(first){say('');$('save').disabled=false}},
+ e=>{if(!loaded)say('Die Spiele konnten nicht geladen werden: '+(e instanceof TypeError?'Keine Verbindung.':e.message),1)});
+}</script></body></html>
