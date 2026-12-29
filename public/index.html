@@ -39,6 +39,8 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--win);outline-offset:2px}
 .act{display:flex;gap:8px;margin-top:14px}
 .date{margin-top:14px}
+.art{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}.art button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}.wins div{border:2px solid var(--rule);border-radius:10px;padding:10px 6px;text-align:center;font-weight:600}.wins strong{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}.wins small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
 #msg{min-height:24px;margin:10px 0 0;font-size:15px}#msg.err{color:var(--err)}
 .duel{padding:12px 0;border-bottom:1px solid var(--rule)}.duel:last-child{border:0}
 .duel div:first-child{display:flex;justify-content:space-between;font-size:18px;font-weight:600}
@@ -62,6 +64,7 @@ li{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}li time{grid-column:1/
 <p class="note">Wer zuerst 3 Tore hat, gewinnt und bekommt 3 Punkte. Bei gleichen Punkten steht vorne, wer seltener verloren hat.</p></section>
 <div class="two">
 <section><h2 id="ft">Ergebnis eintragen</h2><form id="form" novalidate>
+<div class="art" role="group" aria-label="Art des Spiels"><button type="button" data-art="" aria-pressed="true">Spiel bis 3</button><button type="button" data-art="punkte" aria-pressed="false">Punktespiel (z. B. 11:9)</button></div>
 <div class="match">
 <div><label for="a">Spieler 1</label><select id="a"></select><div class="step"><button type="button" data-f="ga" data-s="-1" aria-label="Spieler 1 ein Tor weniger">−</button><input id="ga" type="number" min="0" max="3" value="0" inputmode="numeric" aria-label="Tore Spieler 1"><button type="button" data-f="ga" data-s="1" aria-label="Spieler 1 ein Tor mehr">+</button></div></div>
 <div><label for="b">Spieler 2</label><select id="b"></select><div class="step"><button type="button" data-f="gb" data-s="-1" aria-label="Spieler 2 ein Tor weniger">−</button><input id="gb" type="number" min="0" max="3" value="0" inputmode="numeric" aria-label="Tore Spieler 2"><button type="button" data-f="gb" data-s="1" aria-label="Spieler 2 ein Tor mehr">+</button></div></div>
@@ -72,7 +75,8 @@ li{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}li time{grid-column:1/
 <p id="msg" role="status">Lade Spiele …</p></form></section>
 <section><h2>Direkte Duelle</h2><div id="duels"></div></section>
 </div>
-<section><h2>Alle Spiele</h2><ul id="list"></ul><p class="note" id="empty">Noch keine Spiele eingetragen.</p><button id="undo" hidden>Löschen rückgängig machen</button></section>
+<section id="sp"><h2>Punktespiele</h2><div class="wins" id="wins"></div><ul id="listp"></ul><p class="note" id="emptyp">Noch keine Punktespiele eingetragen.</p><p class="note">Für Ergebnisse wie 11:9. Sie zählen nicht für die Tabelle oben.</p></section>
+<section id="s3"><h2>Spiele bis 3</h2><ul id="list"></ul><p class="note" id="empty">Noch keine Spiele eingetragen.</p><button id="undo" hidden>Löschen rückgängig machen</button></section>
 </main>
 <script>{
 const P=['Matthieu','Moreno','Santiago'],$=i=>document.getElementById(i);
@@ -85,13 +89,13 @@ const load=async()=>{try{const g=await api('GET'),t=JSON.stringify(g);if(t!==las
 const send=async(m,b)=>{await api(m,b);try{localStorage.setItem('code',$('code').value)}catch{}await load()};
 const store={watch(f,e){emit=f;lost=e;load();setInterval(()=>document.hidden||load(),15000);document.addEventListener('visibilitychange',()=>document.hidden||load())},set:d=>send('PUT',d),del:id=>send('DELETE',{id})};
 try{$('code').value=localStorage.getItem('code')||''}catch{}
-let db=store,games=[],edit=null,gone=null,busy=false,loaded=false;
+let db=store,games=[],art='',edit=null,gone=null,busy=false,loaded=false;
 $('a').innerHTML=$('b').innerHTML=P.map(p=>`<option>${p}</option>`).join('');$('b').value=P[1];
 const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
 const today=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const goal=v=>Number.isInteger(v)&&v>=0&&v<100;
 // Nur gültige Spiele zählen, damit fremde Daten nie als Markup landen
-const clean=(id,d)=>d&&P.includes(d.a)&&P.includes(d.b)&&d.a!==d.b&&goal(d.ga)&&goal(d.gb)?{id,a:d.a,b:d.b,ga:d.ga,gb:d.gb,day:/^\d{4}-\d\d-\d\d$/.test(d.day)?d.day:'',at:Number(d.at)||0}:null;
+const clean=(id,d)=>d&&P.includes(d.a)&&P.includes(d.b)&&d.a!==d.b&&goal(d.ga)&&goal(d.gb)?{id,a:d.a,b:d.b,ga:d.ga,gb:d.gb,day:/^\d{4}-\d\d-\d\d$/.test(d.day)?d.day:'',at:Number(d.at)||0,art:d.art==='punkte'?'punkte':''}:null;
 function standings(gs){
  const t=P.map(n=>({n,sp:0,s:0,l:0,f:0,g:0}));
  for(const m of gs)for(const [n,f,g] of [[m.a,m.ga,m.gb],[m.b,m.gb,m.ga]]){const r=t.find(x=>x.n===n);r.sp++;r.f+=f;r.g+=g;if(f>g)r.s++;if(f<g)r.l++}
@@ -100,28 +104,34 @@ function standings(gs){
  t.sort((x,y)=>c(x,y)||x.n.localeCompare(y.n));
  t.forEach((r,i)=>r.k=i&&!c(t[i-1],r)?t[i-1].k:i+1);return t}
 function draw(){
- $('tab').innerHTML=standings(games).map(r=>`<tr class="${games.length&&r.k===1?'first':''}"><td>${games.length?r.k:'–'}</td><td>${r.n}</td><td>${r.sp}</td><td>${r.s}</td><td>${r.l}</td><td>${r.f}:${r.g}</td><td class="pkt">${r.p}</td></tr>`).join('');
+ const kurz=games.filter(m=>!m.art),lang=games.filter(m=>m.art);
+ $('tab').innerHTML=standings(kurz).map(r=>`<tr class="${kurz.length&&r.k===1?'first':''}"><td>${kurz.length?r.k:'–'}</td><td>${r.n}</td><td>${r.sp}</td><td>${r.s}</td><td>${r.l}</td><td>${r.f}:${r.g}</td><td class="pkt">${r.p}</td></tr>`).join('');
  $('duels').innerHTML=[[0,1],[0,2],[1,2]].map(([i,j])=>{const x=P[i],y=P[j];let w=0,l=0,f=0,g=0;
-  for(const m of games){if(![m.a,m.b].includes(x)||![m.a,m.b].includes(y))continue;const p=m.a===x?m.ga:m.gb,q=m.a===x?m.gb:m.ga;f+=p;g+=q;if(p>q)w++;if(p<q)l++}
+  for(const m of kurz){if(![m.a,m.b].includes(x)||![m.a,m.b].includes(y))continue;const p=m.a===x?m.ga:m.gb,q=m.a===x?m.gb:m.ga;f+=p;g+=q;if(p>q)w++;if(p<q)l++}
   return `<div class="duel"><div><span>${x}</span><span>${y}</span></div><div class="bar"><i style="flex:${w}"></i><i class="b" style="flex:${l}"></i></div><small>${w+l?`Siege ${w}:${l}, Tore ${f}:${g}`:'Noch nicht gespielt'}</small></div>`}).join('');
- $('list').innerHTML=games.map((m,i)=>`<li><time>${m.day?m.day.split('-').reverse().join('.'):'Ohne Datum'}</time><b class="l ${m.ga>m.gb?'w':''}">${m.a}</b><span class="score">${m.ga}:${m.gb}</span><b class="${m.gb>m.ga?'w':''}">${m.b}</b><span><button data-e="${i}">Ändern</button><button data-d="${i}">Löschen</button></span></li>`).join('');
- $('empty').hidden=!loaded||games.length>0;
+ const rows=gs=>gs.map(m=>{const i=games.indexOf(m);return `<li><time>${m.day?m.day.split('-').reverse().join('.'):'Ohne Datum'}</time><b class="l ${m.ga>m.gb?'w':''}">${m.a}</b><span class="score">${m.ga}:${m.gb}</span><b class="${m.gb>m.ga?'w':''}">${m.b}</b><span><button data-e="${i}">Ändern</button><button data-d="${i}">Löschen</button></span></li>`}).join('');
+ $('list').innerHTML=rows(kurz);$('listp').innerHTML=rows(lang);
+ $('wins').innerHTML=standings(lang).map(r=>`<div>${r.n}<strong>${r.s}</strong>${r.s===1?'Sieg':'Siege'}<small>${r.f}:${r.g} Punkte</small></div>`).join('');
+ $('empty').hidden=!loaded||kurz.length>0;$('emptyp').hidden=!loaded||lang.length>0;
  if(loaded)$('sub').textContent=games.length===1?'1 Spiel gespielt':`${games.length} Spiele gespielt`;
 }
+function setArt(v){art=v;document.querySelectorAll('[data-art]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.art===v));for(const k of['ga','gb']){$(k).max=v?99:3;if(!v&&$(k).value>3)$(k).value=3}}
+document.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{setArt(b.dataset.art);say('')});
 function mode(id){edit=id;$('ft').textContent=id?'Ergebnis ändern':'Ergebnis eintragen';$('cancel').hidden=!id}
 function reset(){mode(null);$('ga').value=$('gb').value=0;$('day').value=''}
 async function write(fn,ok){if(busy||!db)return false;busy=true;$('save').disabled=true;try{await fn();say(ok);return true}catch(e){say('Nicht gespeichert: '+(e instanceof TypeError?'Keine Verbindung.':e.message),1);return false}finally{busy=false;$('save').disabled=false}}
-document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const f=$(b.dataset.f);f.value=Math.min(3,Math.max(0,(parseInt(f.value)||0)+ +b.dataset.s))});
+document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const f=$(b.dataset.f);f.value=Math.min(art?99:3,Math.max(0,(parseInt(f.value)||0)+ +b.dataset.s))});
 for(const [x,y] of [['a','b'],['b','a']])$(x).onchange=()=>{if($(x).value===$(y).value)$(y).value=P.find(p=>p!==$(x).value)};
 $('form').onsubmit=async e=>{e.preventDefault();const a=$('a').value,b=$('b').value,ga=Number($('ga').value||NaN),gb=Number($('gb').value||NaN);
- if(!goal(ga)||!goal(gb)||Math.max(ga,gb)!==3||ga===gb)return say('Ein Spiel geht bis 3: Der Sieger braucht genau 3 Tore, der andere 0 bis 2.',1);
+ if(art&&(!goal(ga)||!goal(gb)||ga===gb))return say('Bitte zwei verschiedene Punktzahlen von 0 bis 99 eintragen.',1);
+ if(!art&&(!goal(ga)||!goal(gb)||Math.max(ga,gb)!==3||ga===gb))return say('Ein Spiel geht bis 3: Der Sieger braucht genau 3 Tore, der andere 0 bis 2.',1);
  const old=games.find(m=>m.id===edit),id=edit||'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- const d={a,b,ga,gb,day:$('day').value||(edit?'':today()),at:old?old.at:Date.now()};
+ const d={a,b,ga,gb,day:$('day').value||(edit?'':today()),at:old?old.at:Date.now(),art};
  if(await write(()=>db.set({id,...d}),`Gespeichert: ${a} ${ga}:${gb} ${b}`))reset()};
 $('cancel').onclick=()=>{reset();say('')};
-$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.e){const m=games[b.dataset.e];mode(m.id);for(const k of['a','b','ga','gb','day'])$(k).value=m[k];say('');$('ft').scrollIntoView({block:'center'});$('ga').focus({preventScroll:true})}
- else{const m=games[b.dataset.d];if(await write(()=>db.del(m.id),`Gelöscht: ${m.a} ${m.ga}:${m.gb} ${m.b}`)){gone=m;$('undo').hidden=false;if(edit===m.id)reset()}}};
+$('list').onclick=$('listp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.e){const m=games[b.dataset.e];mode(m.id);setArt(m.art);for(const k of['a','b','ga','gb','day'])$(k).value=m[k];say('');$('ft').scrollIntoView({block:'center'});$('ga').focus({preventScroll:true})}
+ else{const m=games[b.dataset.d];if(await write(()=>db.del(m.id),`Gelöscht: ${m.a} ${m.ga}:${m.gb} ${m.b}`)){gone=m;$(m.art?'sp':'s3').append($('undo'));$('undo').hidden=false;if(edit===m.id)reset()}}};
 $('undo').onclick=async()=>{const {id,...d}=gone;if(await write(()=>db.set({id,...d}),'Spiel wiederhergestellt')){gone=null;$('undo').hidden=true}};
 draw();
 db.watch(g=>{const first=!loaded;loaded=true;

@@ -1,6 +1,6 @@
 # Two Touch Tabelle
 
-Tabelle für Two-Touch-Spiele bis 3 Tore. `public/` ist die Seite, `api/games.js` speichert die Ergebnisse.
+Tabelle für Two-Touch-Spiele bis 3 Tore. Punktespiele wie 11:9 werden getrennt gezählt. `public/` ist die Seite, `api/games.js` speichert die Ergebnisse.
 
 ## Auf Vercel
 

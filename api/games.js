@@ -43,11 +43,14 @@ export const GET = wrap(async () => {
 });
 export const PUT = wrap(async req => {
   const no = await denied(req); if (no) return no;
-  const { id, a, b, ga, gb, day, at } = await req.json().catch(() => ({})) || {};
-  const tore = [ga, gb].sort((x, y) => x - y);
-  if (!/^[\w-]{1,40}$/.test(id || '') || !P.includes(a) || !P.includes(b) || a === b || ![0, 1, 2].includes(tore[0]) || tore[1] !== 3
+  const { id, a, b, ga, gb, day, at, art = '' } = await req.json().catch(() => ({})) || {};
+  // art '' = Spiel bis 3 (zählt für die Tabelle), 'punkte' = Punktespiel wie 11:9 (eigene Wertung)
+  const [lo, hi] = [ga, gb].sort((x, y) => x - y);
+  const passt = art === 'punkte' ? [lo, hi].every(n => Number.isInteger(n) && n >= 0 && n < 100) && lo !== hi
+    : art === '' && [0, 1, 2].includes(lo) && hi === 3;
+  if (!/^[\w-]{1,40}$/.test(id || '') || !P.includes(a) || !P.includes(b) || a === b || !passt
     || !(day === '' || /^\d{4}-\d\d-\d\d$/.test(day)) || !Number.isFinite(at)) return fail(400, 'Ungültiges Ergebnis.');
-  await redis('HSET', KEY, id, JSON.stringify({ a, b, ga, gb, day, at }));
+  await redis('HSET', KEY, id, JSON.stringify({ a, b, ga, gb, day, at, ...(art && { art }) }));
   return out({ ok: true });
 });
 export const DELETE = wrap(async req => {
